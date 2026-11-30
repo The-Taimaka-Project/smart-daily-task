@@ -9,6 +9,7 @@ import {
 } from "@/server/queries/survey-data";
 import {
   computeDeathsByTeam,
+  computeHhStatusByTeam,
   computeHhTeamGrid,
   computeMissingClusterHouseholds,
   computePregnancyDeathFlags,
@@ -18,6 +19,7 @@ import {
   computeTimeDistribution,
   findHouseholdsByTeam,
   TIME_BUCKET_LABELS,
+  type HhStatusCounts,
 } from "@/server/pipeline/dashboard";
 import { odkEditHref } from "@/server/odk/client";
 import { DateSelect } from "../date-select";
@@ -111,6 +113,9 @@ export default async function DailySubmissionCheckPage({
   const grid = selectedDate
     ? computeHhTeamGrid(nonRevisitHouseholds, selectedDate, config.expectedHhPerCluster)
     : null;
+  const hhStatusByTeam = selectedDate
+    ? computeHhStatusByTeam(nonRevisitHouseholds, selectedDate)
+    : new Map<number, HhStatusCounts>();
   const teamRows =
     selectedDate && selectedTeam !== null
       ? findHouseholdsByTeam(households, selectedDate, selectedTeam)
@@ -235,6 +240,35 @@ export default async function DailySubmissionCheckPage({
                         </tr>
                       ))}
                     </tbody>
+                    <tfoot>
+                      {(
+                        [
+                          ["Completed hhs", "completed"],
+                          ["Absent hhs", "absent"],
+                          ["Refused hhs", "refused"],
+                        ] as const
+                      ).map(([label, key], i) => (
+                        <tr key={key} className="bg-neutral-50 dark:bg-neutral-900">
+                          <td
+                            className={`border border-neutral-200 px-2 py-1 font-semibold whitespace-nowrap dark:border-neutral-800 ${
+                              i === 0 ? "border-t-2 border-t-neutral-400 dark:border-t-neutral-600" : ""
+                            }`}
+                          >
+                            {label}
+                          </td>
+                          {grid.teamNumbers.map((t) => (
+                            <td
+                              key={t}
+                              className={`border border-neutral-200 px-2 py-1 text-center font-semibold dark:border-neutral-800 ${
+                                i === 0 ? "border-t-2 border-t-neutral-400 dark:border-t-neutral-600" : ""
+                              }`}
+                            >
+                              {hhStatusByTeam.get(t)?.[key] ?? 0}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tfoot>
                   </table>
                 </div>
               ) : (
