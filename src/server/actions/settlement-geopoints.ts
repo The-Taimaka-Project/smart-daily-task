@@ -5,9 +5,6 @@ import { and, asc, eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/server/db/client";
 import { clusterPlanEntries, householdListerNames, settlementGeopoints } from "@/server/db/schema";
-import { parseClusterWorkbook } from "@/server/pipeline/settlement-xlsx";
-
-export type UploadSettlementsState = { error?: string; message?: string };
 
 export async function listSettlementGeopoints(surveyConfigId: string) {
   return db
@@ -73,40 +70,4 @@ export async function saveHouseholdListerNames(surveyConfigId: string, names: Re
     }
   });
   revalidatePath(`/survey/${surveyConfigId}/household-listers`);
-}
-
-/** Replaces this survey's settlements and schedule with the uploaded workbook's "Cluster" and "Plan-survey" sheets. */
-export async function uploadSettlementXlsx(
-  _prev: UploadSettlementsState,
-  formData: FormData,
-): Promise<UploadSettlementsState> {
-  const session = await auth();
-  if (!session?.user?.id) return { error: "Not authenticated" };
-
-  const surveyConfigId = String(formData.get("surveyConfigId") ?? "");
-  const file = formData.get("file") as File | null;
-  if (!surveyConfigId || !file || file.size === 0) return { error: "Choose an .xlsx file first." };
-
-  let workbook;
-  try {
-    workbook = await parseClusterWorkbook(await file.arrayBuffer());
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : "Could not read the workbook." };
-  }
-  const { settlements, plan } = workbook;
-  if (settlements.length === 0) return { error: 'No site / settlement_name rows found in the "Cluster" sheet.' };
-
-  await db.transaction(async (tx) => {
-    await tx.delete(settlementGeopoints).where(eq(settlementGeopoints.surveyConfigId, surveyConfigId));
-    await tx.insert(settlementGeopoints).values(settlements.map((r) => ({ surveyConfigId, ...r })));
-    await tx.delete(clusterPlanEntries).where(eq(clusterPlanEntries.surveyConfigId, surveyConfigId));
-    if (plan.length > 0) {
-      await tx.insert(clusterPlanEntries).values(plan.map((r) => ({ surveyConfigId, ...r })));
-    }
-  });
-
-  revalidatePath(`/survey/${surveyConfigId}/household-listers`);
-  return {
-    message: `Loaded ${settlements.length} settlements and ${plan.length} team-days of schedule from ${file.name}.`,
-  };
 }

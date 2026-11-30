@@ -7,6 +7,15 @@ import { auth } from "@/auth";
 import { db } from "@/server/db/client";
 import { clusterAssignments, surveyConfigs } from "@/server/db/schema";
 import { parseClusterCsv } from "@/server/pipeline/cluster-csv";
+import { saveClusterWorkbook } from "@/server/db/cluster-workbook";
+import { parseClusterWorkbook, type ClusterWorkbook } from "@/server/pipeline/settlement-xlsx";
+
+/** Parses the optional "random selection of clusters" .xlsx from a survey form (null if none chosen). */
+async function readClusterWorkbook(formData: FormData): Promise<ClusterWorkbook | null> {
+  const file = formData.get("clusterWorkbook") as File | null;
+  if (!file || file.size === 0) return null;
+  return parseClusterWorkbook(await file.arrayBuffer());
+}
 
 async function requireUserId(): Promise<string> {
   const session = await auth();
@@ -42,6 +51,9 @@ export async function createSurveyConfig(formData: FormData) {
     throw new Error("Missing required fields.");
   }
 
+  // Parsed before the insert so a bad workbook doesn't leave a half-made config behind.
+  const clusterWorkbook = await readClusterWorkbook(formData);
+
   const [config] = await db
     .insert(surveyConfigs)
     .values({
@@ -63,6 +75,7 @@ export async function createSurveyConfig(formData: FormData) {
     const text = await clusterCsvFile.text();
     await importClusterCsv(config.id, text);
   }
+  if (clusterWorkbook) await saveClusterWorkbook(config.id, clusterWorkbook);
 
   revalidatePath("/");
   redirect(`/survey/${config.id}`);
@@ -86,6 +99,8 @@ export async function updateSurveyConfig(surveyConfigId: string, formData: FormD
     throw new Error("Missing required fields.");
   }
 
+  const clusterWorkbook = await readClusterWorkbook(formData);
+
   await db
     .update(surveyConfigs)
     .set({
@@ -106,6 +121,7 @@ export async function updateSurveyConfig(surveyConfigId: string, formData: FormD
     const text = await clusterCsvFile.text();
     await importClusterCsv(surveyConfigId, text);
   }
+  if (clusterWorkbook) await saveClusterWorkbook(surveyConfigId, clusterWorkbook);
 
   revalidatePath("/");
   revalidatePath(`/survey/${surveyConfigId}`, "layout");

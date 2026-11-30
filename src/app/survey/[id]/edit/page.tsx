@@ -67,6 +67,15 @@ export default async function EditSurveyConfigPage({ params }: { params: Promise
               className="rounded border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
             />
           </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Replace &ldquo;random selection of clusters&rdquo; .xlsx (optional -- leave blank to keep the current one)
+            <input
+              type="file"
+              name="clusterWorkbook"
+              accept=".xlsx"
+              className="rounded border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            />
+          </label>
           <button
             type="submit"
             className="rounded bg-neutral-900 px-3 py-2 text-sm text-white dark:bg-white dark:text-neutral-900"

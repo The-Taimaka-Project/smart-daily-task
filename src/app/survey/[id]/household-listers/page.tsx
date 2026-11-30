@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSurveyConfig } from "@/server/actions/survey-configs";
 import {
@@ -6,7 +7,6 @@ import {
   listSettlementGeopoints,
 } from "@/server/actions/settlement-geopoints";
 import { NavTabs } from "../nav-tabs";
-import { SettlementUpload } from "./settlement-upload";
 import { SettlementMapLink } from "./settlement-map-link";
 import { ListerMessageDraft } from "./lister-message-draft";
 import { listingDays } from "./lister-message";
@@ -45,7 +45,11 @@ export default async function HouseholdListersPage({ params }: { params: Promise
         </p>
         {!defaultListingDate ? (
           <p className="text-sm text-neutral-500">
-            No schedule uploaded yet -- upload the &ldquo;random selection of clusters&rdquo; workbook below.
+            No schedule uploaded yet -- add the &ldquo;random selection of clusters&rdquo; workbook in{" "}
+            <Link href={`/survey/${id}/edit`} className="underline">
+              Edit settings
+            </Link>
+            .
           </p>
         ) : (
           <ListerMessageDraft
@@ -65,22 +69,15 @@ export default async function HouseholdListersPage({ params }: { params: Promise
         </p>
         {settlements.length === 0 ? (
           <p className="text-sm text-neutral-500">
-            No settlements uploaded yet -- upload the &ldquo;random selection of clusters&rdquo; workbook below.
+            No settlements uploaded yet -- add the &ldquo;random selection of clusters&rdquo; workbook in{" "}
+            <Link href={`/survey/${id}/edit`} className="underline">
+              Edit settings
+            </Link>
+            .
           </p>
         ) : (
           <SettlementMapLink settlements={settlements} />
         )}
-      </section>
-
-      <section className="mb-6 rounded border border-neutral-200 p-4 dark:border-neutral-800">
-        <h2 className="mb-1 text-lg font-semibold">Cluster workbook</h2>
-        <p className="mb-3 text-sm text-neutral-500">
-          Upload the &ldquo;random selection of clusters&rdquo; .xlsx -- settlements (site, settlement_name, lat, lon,
-          Cluster, number of hhs, dispersed) come from its &ldquo;Cluster&rdquo; sheet and the team schedule from
-          &ldquo;Plan-survey&rdquo;. Uploading again replaces both
-          {settlements.length > 0 ? ` (${settlements.length} settlements, ${plan.length} team-days loaded)` : ""}.
-        </p>
-        <SettlementUpload surveyConfigId={id} />
       </section>
     </div>
   );
