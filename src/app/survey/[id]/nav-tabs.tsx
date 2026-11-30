@@ -5,7 +5,7 @@ export function NavTabs({
   active,
 }: {
   surveyConfigId: string;
-  active: "overview" | "daily" | "referral" | "typo-log" | "plausibility";
+  active: "overview" | "daily" | "referral" | "typo-log" | "plausibility" | "household-listers";
 }) {
   const tabs = [
     { key: "overview", label: "Overview", href: `/survey/${surveyConfigId}` },
@@ -13,6 +13,7 @@ export function NavTabs({
     { key: "referral", label: "Referral", href: `/survey/${surveyConfigId}/referral` },
     { key: "typo-log", label: "Log of typo", href: `/survey/${surveyConfigId}/typo-log` },
     { key: "plausibility", label: "Plausibility check", href: `/survey/${surveyConfigId}/plausibility` },
+    { key: "household-listers", label: "Household listers", href: `/survey/${surveyConfigId}/household-listers` },
   ] as const;
 
   return (

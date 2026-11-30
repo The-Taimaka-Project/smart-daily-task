@@ -10,6 +10,7 @@ import {
   doublePrecision,
   pgEnum,
   uniqueIndex,
+  index,
 } from "drizzle-orm/pg-core";
 
 export const pullJobStatus = pgEnum("pull_job_status", [
@@ -99,6 +100,58 @@ export const clusterAssignments = pgTable(
       table.settlementName,
     ),
   ],
+);
+
+// Settlements from the "Cluster" sheet of the uploaded "random selection of
+// clusters" workbook -- feeds the Household Listers tab's Google Maps link
+// lookup and its daily-message household counts.
+export const settlementGeopoints = pgTable(
+  "settlement_geopoints",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    surveyConfigId: uuid("survey_config_id")
+      .notNull()
+      .references(() => surveyConfigs.id, { onDelete: "cascade" }),
+    site: text("site").notNull(),
+    settlementName: text("settlement_name").notNull(),
+    lat: doublePrecision("lat"),
+    lon: doublePrecision("lon"),
+    clusterNumbers: text("cluster_numbers"), // e.g. "5", "26,27", "RC"
+    households: integer("households"),
+    dispersed: boolean("dispersed").notNull().default(false),
+  },
+  (table) => [index("settlement_geopoints_survey_config_id").on(table.surveyConfigId)],
+);
+
+// Enumerator schedule from the same workbook's "Plan-survey" sheet: which
+// cluster each team surveys on each date.
+export const clusterPlanEntries = pgTable(
+  "cluster_plan_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    surveyConfigId: uuid("survey_config_id")
+      .notNull()
+      .references(() => surveyConfigs.id, { onDelete: "cascade" }),
+    visitDate: date("visit_date").notNull(),
+    teamNumber: integer("team_number").notNull(),
+    label: text("label").notNull(),
+    clusterNumber: integer("cluster_number"),
+  },
+  (table) => [index("cluster_plan_entries_survey_config_id").on(table.surveyConfigId)],
+);
+
+// Household lister name(s) per team, typed in on the Household Listers tab.
+export const householdListerNames = pgTable(
+  "household_lister_names",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    surveyConfigId: uuid("survey_config_id")
+      .notNull()
+      .references(() => surveyConfigs.id, { onDelete: "cascade" }),
+    teamNumber: integer("team_number").notNull(),
+    names: text("names").notNull(),
+  },
+  (table) => [uniqueIndex("household_lister_names_team").on(table.surveyConfigId, table.teamNumber)],
 );
 
 export const pullJobs = pgTable("pull_jobs", {
