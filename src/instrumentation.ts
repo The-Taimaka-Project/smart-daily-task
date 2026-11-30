@@ -16,6 +16,16 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
+  // Bring the database up to date with any tables added since it was set up.
+  // A failure here is logged rather than thrown, so the rest of the app
+  // still boots; only the features using the missing tables are affected.
+  const { ensureSchema } = await import("@/server/db/ensure-schema");
+  try {
+    await ensureSchema();
+  } catch (e) {
+    console.error("ensureSchema failed -- newer tables may be missing:", e);
+  }
+
   const { db } = await import("@/server/db/client");
   const { pullJobs } = await import("@/server/db/schema");
   const { inArray } = await import("drizzle-orm");
