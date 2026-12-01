@@ -32,11 +32,28 @@ export function formatDay(iso: string): string {
 
 export type ListingDay = { listingDate: string; visitDate: string };
 
+/** Two working days (Mon-Fri) before `iso`. */
+function twoWorkingDaysBefore(iso: string): string {
+  const d = parseIso(iso);
+  let remaining = 2;
+  while (remaining > 0) {
+    d.setUTCDate(d.getUTCDate() - 1);
+    const day = d.getUTCDay();
+    if (day !== 0 && day !== 6) remaining--;
+  }
+  return d.toISOString().slice(0, 10);
+}
+
 /** Household listers go two survey days ahead of the enumerators: on each
- * "Plan-survey" date they list the clusters planned two dates later. */
+ * "Plan-survey" date they list the clusters planned two dates later. The
+ * first two survey dates have no earlier plan date, so their listing day is
+ * two working days before instead. */
 export function listingDays(plan: PlanEntry[]): ListingDay[] {
   const dates = [...new Set(plan.map((p) => p.visitDate))].sort();
-  return dates.slice(0, -2).map((listingDate, i) => ({ listingDate, visitDate: dates[i + 2] }));
+  return dates.map((visitDate, i) => ({
+    listingDate: i >= 2 ? dates[i - 2] : twoWorkingDaysBefore(visitDate),
+    visitDate,
+  }));
 }
 
 /** "Tumfure - Dukku Town - Lafiya [115]" -> "Tumfure - Dukku Town - Lafiya" */
