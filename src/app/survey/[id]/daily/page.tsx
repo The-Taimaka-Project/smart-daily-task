@@ -111,7 +111,7 @@ export default async function DailySubmissionCheckPage({
   const nonRevisitHouseholds = households.filter((h) => h.formId !== config.revisitFormId);
   const teamDuration = selectedDate ? computeTeamDuration(nonRevisitHouseholds, selectedDate) : [];
   const grid = selectedDate
-    ? computeHhTeamGrid(nonRevisitHouseholds, selectedDate, config.expectedHhPerCluster)
+    ? computeHhTeamGrid(nonRevisitHouseholds, selectedDate)
     : null;
   const hhStatusByTeam = selectedDate
     ? computeHhStatusByTeam(nonRevisitHouseholds, selectedDate)

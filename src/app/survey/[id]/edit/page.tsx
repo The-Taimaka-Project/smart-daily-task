@@ -41,6 +41,18 @@ export default async function EditSurveyConfigPage({ params }: { params: Promise
             placeholder="smart_outside_sample"
             defaultValue={config.outsideSampleFormId ?? ""}
           />
+          <Field
+            label="Attendance form ID (optional -- for the Attendance tab)"
+            name="attendanceFormId"
+            placeholder="rp_attendance"
+            defaultValue={config.attendanceFormId ?? ""}
+          />
+          <Field
+            label="Transport reimbursement form ID (optional -- for the Transport reimbursement tab)"
+            name="transportFormId"
+            placeholder="transport_reimbursement"
+            defaultValue={config.transportFormId ?? ""}
+          />
           <div className="grid grid-cols-2 gap-4">
             <Field label="Date from" name="dateFrom" type="date" defaultValue={config.dateFrom} required />
             <Field label="Date to" name="dateTo" type="date" defaultValue={config.dateTo} required />

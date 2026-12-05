@@ -7,11 +7,13 @@ export function DateSelect({
   dates,
   selectedDate,
   team,
+  tab = "daily",
 }: {
   surveyConfigId: string;
   dates: string[];
   selectedDate: string;
   team?: string;
+  tab?: "daily" | "attendance";
 }) {
   const router = useRouter();
 
@@ -19,7 +21,7 @@ export function DateSelect({
     const params = new URLSearchParams();
     params.set("date", date);
     if (team) params.set("team", team);
-    router.push(`/survey/${surveyConfigId}/daily?${params.toString()}`, { scroll: false });
+    router.push(`/survey/${surveyConfigId}/${tab}?${params.toString()}`, { scroll: false });
   }
 
   return (

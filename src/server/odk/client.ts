@@ -468,6 +468,27 @@ export async function downloadSubmissionsZip(
   }
 }
 
+/** Text of one of a form's attachments (e.g. the "round_people.csv" a
+ * select_one_from_file question reads its choices from). */
+export async function downloadFormAttachment(
+  session: OdkSession,
+  projectId: number,
+  formId: string,
+  name: string,
+): Promise<string> {
+  const res = await odkFetch(
+    session,
+    `/v1/projects/${projectId}/forms/${encodeURIComponent(formId)}/attachments/${encodeURIComponent(name)}`,
+  );
+  return res.text();
+}
+
+/** The form's XForm definition (XML) -- where its choice labels live. */
+export async function downloadFormXml(session: OdkSession, projectId: number, formId: string): Promise<string> {
+  const res = await odkFetch(session, `/v1/projects/${projectId}/forms/${encodeURIComponent(formId)}.xml`);
+  return res.text();
+}
+
 /** List forms in a project, to help a user pick form ids when setting up a survey config. */
 export async function listOdkForms(
   session: OdkSession,

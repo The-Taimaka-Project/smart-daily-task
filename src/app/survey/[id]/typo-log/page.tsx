@@ -6,6 +6,7 @@ import { computeTypoLogRows, type TypoLogRow } from "@/server/pipeline/typo-log"
 import { deepGet, toStringLike } from "@/server/odk/deep-get";
 import { CHILD_PATHS } from "@/server/pipeline/field-paths";
 import { odkEditHref } from "@/server/odk/client";
+import { listAttendance } from "@/server/actions/attendance";
 import { NavTabs } from "../nav-tabs";
 import { TypoLogList, type TypoLogRowWithReview } from "./typo-log-list";
 
@@ -15,11 +16,22 @@ export default async function TypoLogPage({ params }: { params: Promise<{ id: st
   const config = await getSurveyConfig(id);
   if (!config) notFound();
 
-  const [children, households, reviews] = await Promise.all([
+  const [children, households, reviews, attendance] = await Promise.all([
     loadChildren(id),
     loadHouseholds(id),
     listTypoLogReviews(id),
+    config.attendanceFormId ? listAttendance(id) : Promise.resolve([]),
   ]);
+
+  // The team's attendance submission(s) for the same date -- where the
+  // photos of the plain sheet of that day's corrections are.
+  const plainSheetUrlsByDateTeam = new Map<string, string[]>();
+  for (const a of attendance) {
+    if (!a.attDate || a.teamNumber === null) continue;
+    const key = `${a.attDate} ${a.teamNumber}`;
+    const url = odkEditHref(id, config.attendanceFormId!, a.odkId);
+    plainSheetUrlsByDateTeam.set(key, [...(plainSheetUrlsByDateTeam.get(key) ?? []), url]);
+  }
 
   const childByOdkKey = new Map(children.map((c) => [c.odkChildKey, c]));
   const householdFormIdByOdkId = new Map(households.map((h) => [h.odkId, h.formId]));
@@ -73,6 +85,7 @@ export default async function TypoLogPage({ params }: { params: Promise<{ id: st
         ...row,
         childName,
         odkUrl,
+        plainSheetUrls: plainSheetUrlsByDateTeam.get(`${row.surveyDate} ${row.teamNumber}`) ?? [],
         isTypo: review?.isTypo ?? null,
         correctBirthdate: review?.correctBirthdate ?? null,
         correctAgeMonths: review?.correctAgeMonths ?? null,

@@ -40,6 +40,8 @@ export async function createSurveyConfig(formData: FormData) {
   const mainFormId = String(formData.get("mainFormId") ?? "").trim();
   const revisitFormId = String(formData.get("revisitFormId") ?? "").trim() || null;
   const outsideSampleFormId = String(formData.get("outsideSampleFormId") ?? "").trim() || null;
+  const attendanceFormId = String(formData.get("attendanceFormId") ?? "").trim() || null;
+  const transportFormId = String(formData.get("transportFormId") ?? "").trim() || null;
   const dateFrom = String(formData.get("dateFrom") ?? "");
   const dateTo = String(formData.get("dateTo") ?? "");
   const expectedHhPerCluster = parseInt(String(formData.get("expectedHhPerCluster") ?? "15"), 10);
@@ -63,6 +65,8 @@ export async function createSurveyConfig(formData: FormData) {
       mainFormId,
       revisitFormId,
       outsideSampleFormId,
+      attendanceFormId,
+      transportFormId,
       dateFrom,
       dateTo,
       expectedHhPerCluster: Number.isNaN(expectedHhPerCluster) ? 15 : expectedHhPerCluster,
@@ -88,6 +92,8 @@ export async function updateSurveyConfig(surveyConfigId: string, formData: FormD
   const mainFormId = String(formData.get("mainFormId") ?? "").trim();
   const revisitFormId = String(formData.get("revisitFormId") ?? "").trim() || null;
   const outsideSampleFormId = String(formData.get("outsideSampleFormId") ?? "").trim() || null;
+  const attendanceFormId = String(formData.get("attendanceFormId") ?? "").trim() || null;
+  const transportFormId = String(formData.get("transportFormId") ?? "").trim() || null;
   const dateFrom = String(formData.get("dateFrom") ?? "");
   const dateTo = String(formData.get("dateTo") ?? "");
   const expectedHhPerCluster = parseInt(String(formData.get("expectedHhPerCluster") ?? "15"), 10);
@@ -110,6 +116,8 @@ export async function updateSurveyConfig(surveyConfigId: string, formData: FormD
       mainFormId,
       revisitFormId,
       outsideSampleFormId,
+      attendanceFormId,
+      transportFormId,
       dateFrom,
       dateTo,
       expectedHhPerCluster: Number.isNaN(expectedHhPerCluster) ? 15 : expectedHhPerCluster,

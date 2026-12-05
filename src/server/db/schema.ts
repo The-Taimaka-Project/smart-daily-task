@@ -66,6 +66,8 @@ export const surveyConfigs = pgTable("survey_configs", {
   mainFormId: text("main_form_id").notNull(),
   revisitFormId: text("revisit_form_id"),
   outsideSampleFormId: text("outside_sample_form_id"),
+  attendanceFormId: text("attendance_form_id"), // e.g. "rp_attendance", same ODK project
+  transportFormId: text("transport_form_id"), // e.g. "transport_reimbursement", same ODK project
   dateFrom: date("date_from").notNull(),
   dateTo: date("date_to").notNull(),
   expectedHhPerCluster: integer("expected_hh_per_cluster").notNull().default(15),
@@ -152,6 +154,49 @@ export const householdListerNames = pgTable(
     names: text("names").notNull(),
   },
   (table) => [uniqueIndex("household_lister_names_team").on(table.surveyConfigId, table.teamNumber)],
+);
+
+// Daily team composition from the attendance ODK form, refreshed on every
+// pull. Names are the labels from the form's round_people.csv attachment
+// (falling back to the raw choice value when it can't be fetched).
+export const attendanceRecords = pgTable(
+  "attendance_records",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    surveyConfigId: uuid("survey_config_id")
+      .notNull()
+      .references(() => surveyConfigs.id, { onDelete: "cascade" }),
+    odkId: text("odk_id").notNull(),
+    attDate: date("att_date"),
+    teamNumber: integer("team_number"),
+    teamLeader: text("team_leader"),
+    measurer: text("measurer"),
+    assistant: text("assistant"),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  },
+  (table) => [uniqueIndex("attendance_records_odk_id_unique").on(table.surveyConfigId, table.odkId)],
+);
+
+// Transport expense claims from the transport reimbursement ODK form,
+// refreshed on every pull. `name` is the choice label from the form
+// definition (falling back to the raw choice value).
+export const transportClaims = pgTable(
+  "transport_claims",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    surveyConfigId: uuid("survey_config_id")
+      .notNull()
+      .references(() => surveyConfigs.id, { onDelete: "cascade" }),
+    odkId: text("odk_id").notNull(),
+    expenseDate: date("expense_date"),
+    name: text("name"),
+    jobTitle: text("job_title"),
+    teamNumber: integer("team_number"),
+    expense: integer("expense"),
+    reimbursedAmount: integer("reimbursed_amount"),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  },
+  (table) => [uniqueIndex("transport_claims_odk_id_unique").on(table.surveyConfigId, table.odkId)],
 );
 
 export const pullJobs = pgTable("pull_jobs", {

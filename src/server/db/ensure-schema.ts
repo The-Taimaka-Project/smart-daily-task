@@ -54,6 +54,43 @@ const STATEMENTS = [
       FOREIGN KEY (survey_config_id) REFERENCES survey_configs(id) ON DELETE CASCADE
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS household_lister_names_team ON household_lister_names (survey_config_id, team_number)`,
+
+  // Attendance tab: the attendance form id, and the pulled team composition.
+  `ALTER TABLE survey_configs ADD COLUMN IF NOT EXISTS attendance_form_id text`,
+  `CREATE TABLE IF NOT EXISTS attendance_records (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    survey_config_id uuid NOT NULL,
+    odk_id text NOT NULL,
+    att_date date,
+    team_number integer,
+    team_leader text,
+    measurer text,
+    assistant text,
+    submitted_at timestamp with time zone,
+    CONSTRAINT attendance_records_pkey PRIMARY KEY (id),
+    CONSTRAINT attendance_records_survey_config_id_survey_configs_id_fk
+      FOREIGN KEY (survey_config_id) REFERENCES survey_configs(id) ON DELETE CASCADE
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS attendance_records_odk_id_unique ON attendance_records (survey_config_id, odk_id)`,
+
+  // Transport reimbursement tab: the form id, and the pulled claims.
+  `ALTER TABLE survey_configs ADD COLUMN IF NOT EXISTS transport_form_id text`,
+  `CREATE TABLE IF NOT EXISTS transport_claims (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    survey_config_id uuid NOT NULL,
+    odk_id text NOT NULL,
+    expense_date date,
+    name text,
+    job_title text,
+    team_number integer,
+    expense integer,
+    reimbursed_amount integer,
+    submitted_at timestamp with time zone,
+    CONSTRAINT transport_claims_pkey PRIMARY KEY (id),
+    CONSTRAINT transport_claims_survey_config_id_survey_configs_id_fk
+      FOREIGN KEY (survey_config_id) REFERENCES survey_configs(id) ON DELETE CASCADE
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS transport_claims_odk_id_unique ON transport_claims (survey_config_id, odk_id)`,
 ];
 
 export async function ensureSchema() {

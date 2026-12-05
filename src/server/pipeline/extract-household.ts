@@ -42,15 +42,13 @@ function normalizeDateOnly(value: string | null): string | null {
 }
 
 /**
- * Drops "courtesy visit" households -- the notebook's
- * `df_id = df_id[df_id['hh_id']<=15]`, since real household ids only go up
- * to `expectedMax` and any higher value marks a non-sampled courtesy stop.
+ * Drops households with no hh_id. Ids above the expected households per
+ * cluster are kept as normal visits -- the notebook dropped them as
+ * "courtesy visits" (`hh_id <= 15`), but teams do enter real households
+ * past 15, and every tab should see them.
  */
-export function excludeCourtesyHouseholds(
-  households: HouseholdRecord[],
-  expectedMax: number,
-): HouseholdRecord[] {
-  return households.filter((h) => h.hhId !== null && h.hhId <= expectedMax);
+export function excludeMissingHhId(households: HouseholdRecord[]): HouseholdRecord[] {
+  return households.filter((h) => h.hhId !== null);
 }
 
 /** Filters raw records by the form's own `today` field, matching the

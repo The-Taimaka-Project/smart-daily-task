@@ -9,6 +9,7 @@ type SaveStatus = { state: "saving" | "saved" | "error"; message?: string };
 
 export type TypoLogRowWithReview = TypoLogRow & {
   odkUrl: string;
+  plainSheetUrls: string[];
   isTypo: boolean | null;
   correctBirthdate: string | null;
   correctAgeMonths: number | null;
@@ -205,6 +206,7 @@ export function TypoLogList({
                 "correct muac",
                 "note",
                 "odk",
+                "plain sheets",
                 "dani-revise",
               ].map((h) => (
                 <th
@@ -346,6 +348,23 @@ export function TypoLogList({
                   >
                     Open in ODK
                   </a>
+                </td>
+                <td className="border border-neutral-200 px-2 py-1 whitespace-nowrap dark:border-neutral-800">
+                  {r.plainSheetUrls.length === 0 ? (
+                    <span className="text-neutral-400">-</span>
+                  ) : (
+                    r.plainSheetUrls.map((url, i) => (
+                      <a
+                        key={url}
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mr-2 text-blue-600 underline dark:text-blue-400"
+                      >
+                        {r.plainSheetUrls.length > 1 ? `Plain sheets ${i + 1}` : "Plain sheets"}
+                      </a>
+                    ))
+                  )}
                 </td>
                 <td className="border border-neutral-200 px-2 py-1 dark:border-neutral-800">
                   <select

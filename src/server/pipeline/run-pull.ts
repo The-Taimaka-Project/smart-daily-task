@@ -1,6 +1,8 @@
 import { and, eq, inArray, notInArray } from "drizzle-orm";
 import { db } from "@/server/db/client";
 import {
+  attendanceRecords,
+  transportClaims,
   children,
   clusterAssignments,
   households,
@@ -10,9 +12,9 @@ import {
   pullJobs,
   surveyConfigs,
 } from "@/server/db/schema";
-import { downloadSubmissionsZip, type OdkSession } from "@/server/odk/client";
+import { downloadFormAttachment, downloadFormXml, downloadSubmissionsZip, type OdkSession } from "@/server/odk/client";
 import { parseSubmissionsZip, csvRowToRaw } from "./csv-import";
-import { extractHousehold, excludeCourtesyHouseholds, filterRawByTodayDateRange } from "./extract-household";
+import { extractHousehold, excludeMissingHhId, filterRawByTodayDateRange } from "./extract-household";
 import { extractChild, assignChildIds } from "./extract-child";
 import {
   extractHouseholdMemberCurrent,
@@ -21,6 +23,14 @@ import {
   type HouseholdMemberRecord,
 } from "./extract-household-member";
 import { extractOutsideChild } from "./extract-outside-child";
+import {
+  ATTENDANCE_PEOPLE_FILE,
+  extractAttendance,
+  parsePeopleChoices,
+  type AttendanceRecord,
+} from "./extract-attendance";
+import { extractTransportClaim, isRejected, type TransportClaim } from "./extract-transport";
+import { parseXformChoices } from "./xform-choices";
 import { extractPregnancyBirth, type PregnancyBirthRecord } from "./extract-pregnancy-birth";
 import { applySurveyMode } from "./survey-mode";
 import { mergeClusterNumbers } from "./cluster-merge";
@@ -323,6 +333,29 @@ async function persistOutsideChildren(
   }
 }
 
+/** Replaces the survey's attendance rows wholesale -- only reached after the
+ * attendance export downloaded, so a failed download keeps the old rows. */
+async function persistAttendance(surveyConfigId: string, records: AttendanceRecord[]) {
+  await db.transaction(async (tx) => {
+    await tx.delete(attendanceRecords).where(eq(attendanceRecords.surveyConfigId, surveyConfigId));
+    const rows = records.filter((r) => r.odkId);
+    if (rows.length > 0) {
+      await tx.insert(attendanceRecords).values(rows.map((r) => ({ surveyConfigId, ...r })));
+    }
+  });
+}
+
+/** Same wholesale replace as persistAttendance, for transport claims. */
+async function persistTransportClaims(surveyConfigId: string, records: TransportClaim[]) {
+  await db.transaction(async (tx) => {
+    await tx.delete(transportClaims).where(eq(transportClaims.surveyConfigId, surveyConfigId));
+    const rows = records.filter((r) => r.odkId);
+    if (rows.length > 0) {
+      await tx.insert(transportClaims).values(rows.map((r) => ({ surveyConfigId, ...r })));
+    }
+  });
+}
+
 /**
  * Runs one full pull → clean → store cycle for a survey config. Meant to be
  * invoked as a detached background task from a route handler (see
@@ -380,7 +413,7 @@ export async function runPullJob(pullJobId: string, odkSession: OdkSession): Pro
       householdRecords = [...householdRecords, ...revisitHouseholds];
     }
 
-    householdRecords = excludeCourtesyHouseholds(householdRecords, config.expectedHhPerCluster);
+    householdRecords = excludeMissingHhId(householdRecords);
     householdRecords = applySurveyMode(householdRecords);
 
     const clusters = await loadClusterAssignments(config.id);
@@ -449,6 +482,55 @@ export async function runPullJob(pullJobId: string, odkSession: OdkSession): Pro
         await persistOutsideChildren(config.id, pullJobId, outsideChildRecords);
       } catch (err) {
         warnings.push(`outside_sample: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+
+    // -- attendance: a separate ODK form in the same project, isolated like
+    // outside_sample. Not limited to the config's date range, so training
+    // days before the survey starts still show. --
+    if (config.attendanceFormId) {
+      try {
+        reportProgress(pullJobId, `Downloading export for ${config.attendanceFormId}...`);
+        const attendanceTables = await pullFormExport(odkSession, config.odkProjectId, config.attendanceFormId);
+        let people = new Map<string, string>();
+        try {
+          people = parsePeopleChoices(
+            await downloadFormAttachment(odkSession, config.odkProjectId, config.attendanceFormId, ATTENDANCE_PEOPLE_FILE),
+          );
+        } catch (err) {
+          warnings.push(
+            `attendance: couldn't read ${ATTENDANCE_PEOPLE_FILE}, showing raw choice values (${err instanceof Error ? err.message : String(err)})`,
+          );
+        }
+        const records = rootRows(attendanceTables, config.attendanceFormId).map((r) => extractAttendance(r, people));
+        await persistAttendance(config.id, records);
+      } catch (err) {
+        warnings.push(`attendance: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+
+    // -- transport reimbursement: another separate form in the same project. --
+    if (config.transportFormId) {
+      try {
+        reportProgress(pullJobId, `Downloading export for ${config.transportFormId}...`);
+        const transportTables = await pullFormExport(odkSession, config.odkProjectId, config.transportFormId);
+        let names = new Map<string, string>();
+        let jobTitles = new Map<string, string>();
+        try {
+          const xml = await downloadFormXml(odkSession, config.odkProjectId, config.transportFormId);
+          names = parseXformChoices(xml, "name", "name");
+          jobTitles = parseXformChoices(xml, "job_title", "job_title");
+        } catch (err) {
+          warnings.push(
+            `transport: couldn't read the form's name list, showing raw choice values (${err instanceof Error ? err.message : String(err)})`,
+          );
+        }
+        const claims = rootRows(transportTables, config.transportFormId)
+          .filter((r) => !isRejected(r))
+          .map((r) => extractTransportClaim(r, names, jobTitles));
+        await persistTransportClaims(config.id, claims);
+      } catch (err) {
+        warnings.push(`transport: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
 
