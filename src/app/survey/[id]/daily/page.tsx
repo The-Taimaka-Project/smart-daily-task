@@ -22,6 +22,7 @@ import {
   type HhStatusCounts,
 } from "@/server/pipeline/dashboard";
 import { odkEditHref } from "@/server/odk/client";
+import { listAttendance } from "@/server/actions/attendance";
 import { DateSelect } from "../date-select";
 import { TeamLookup } from "../team-lookup";
 import { NavTabs } from "../nav-tabs";
@@ -60,11 +61,12 @@ export default async function DailySubmissionCheckPage({
   const config = await getSurveyConfig(id);
   if (!config) notFound();
 
-  const [households, children, pregnancyBirths, householdMembers] = await Promise.all([
+  const [households, children, pregnancyBirths, householdMembers, attendance] = await Promise.all([
     loadHouseholds(id),
     loadChildren(id),
     loadPregnancyBirths(id),
     loadHouseholdMembers(id),
+    config.attendanceFormId ? listAttendance(id) : Promise.resolve([]),
   ]);
 
   const dates = listSurveyDatesDesc(households);
@@ -113,6 +115,14 @@ export default async function DailySubmissionCheckPage({
   const grid = selectedDate
     ? computeHhTeamGrid(nonRevisitHouseholds, selectedDate)
     : null;
+  // Each team's attendance form for the selected date, opened from the team
+  // number in the hh_id x team table. listAttendance is oldest-first, so the
+  // latest submission wins when a team sent more than one.
+  const attendanceHrefByTeam = new Map<number, string>();
+  for (const a of attendance) {
+    if (a.attDate !== selectedDate || a.teamNumber === null) continue;
+    attendanceHrefByTeam.set(a.teamNumber, odkEditHref(id, config.attendanceFormId!, a.odkId));
+  }
   const hhStatusByTeam = selectedDate
     ? computeHhStatusByTeam(nonRevisitHouseholds, selectedDate)
     : new Map<number, HhStatusCounts>();
@@ -209,11 +219,26 @@ export default async function DailySubmissionCheckPage({
                         <th className="border border-neutral-200 px-2 py-1 dark:border-neutral-800">
                           hh \ team
                         </th>
-                        {grid.teamNumbers.map((t) => (
-                          <th key={t} className="border border-neutral-200 px-2 py-1 dark:border-neutral-800">
-                            {t}
-                          </th>
-                        ))}
+                        {grid.teamNumbers.map((t) => {
+                          const href = attendanceHrefByTeam.get(t);
+                          return (
+                            <th key={t} className="border border-neutral-200 px-2 py-1 dark:border-neutral-800">
+                              {href ? (
+                                <a
+                                  href={href}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  title="Open this team's attendance form for this date in ODK"
+                                  className="text-blue-600 underline dark:text-blue-400"
+                                >
+                                  {t}
+                                </a>
+                              ) : (
+                                t
+                              )}
+                            </th>
+                          );
+                        })}
                       </tr>
                     </thead>
                     <tbody>
