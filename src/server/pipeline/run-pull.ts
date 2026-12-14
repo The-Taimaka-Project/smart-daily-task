@@ -29,7 +29,8 @@ import {
   parsePeopleChoices,
   type AttendanceRecord,
 } from "./extract-attendance";
-import { extractTransportClaim, isRejected, type TransportClaim } from "./extract-transport";
+import { extractTransportClaim, type TransportClaim } from "./extract-transport";
+import { isRejected } from "./review-state";
 import { parseXformChoices } from "./xform-choices";
 import { extractPregnancyBirth, type PregnancyBirthRecord } from "./extract-pregnancy-birth";
 import { applySurveyMode } from "./survey-mode";
@@ -502,7 +503,9 @@ export async function runPullJob(pullJobId: string, odkSession: OdkSession): Pro
             `attendance: couldn't read ${ATTENDANCE_PEOPLE_FILE}, showing raw choice values (${err instanceof Error ? err.message : String(err)})`,
           );
         }
-        const records = rootRows(attendanceTables, config.attendanceFormId).map((r) => extractAttendance(r, people));
+        const records = rootRows(attendanceTables, config.attendanceFormId)
+          .filter((r) => !isRejected(r))
+          .map((r) => extractAttendance(r, people));
         await persistAttendance(config.id, records);
       } catch (err) {
         warnings.push(`attendance: ${err instanceof Error ? err.message : String(err)}`);

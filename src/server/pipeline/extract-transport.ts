@@ -8,13 +8,7 @@ const TRANSPORT_PATHS = {
   teamNumber: "team_number",
   expense: "expense",
   submittedAt: "SubmissionDate",
-  reviewState: "ReviewState", // ODK Central's review status column in the CSV export
 } as const;
-
-/** Submissions marked "Rejected" in ODK Central aren't paid. */
-export function isRejected(raw: Record<string, unknown>): boolean {
-  return toStringLike(deepGet(raw, TRANSPORT_PATHS.reviewState))?.trim().toLowerCase() === "rejected";
-}
 
 /** The form reimburses whatever a round trip cost above this (its own
  * `reimbursed_amount = expense - 2000`). */
