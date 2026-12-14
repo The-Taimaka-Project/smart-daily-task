@@ -72,6 +72,9 @@ const STATEMENTS = [
       FOREIGN KEY (survey_config_id) REFERENCES survey_configs(id) ON DELETE CASCADE
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS attendance_records_odk_id_unique ON attendance_records (survey_config_id, odk_id)`,
+  `ALTER TABLE attendance_records ADD COLUMN IF NOT EXISTS cash_start integer`,
+  `ALTER TABLE attendance_records ADD COLUMN IF NOT EXISTS cash_end integer`,
+  `ALTER TABLE attendance_records ADD COLUMN IF NOT EXISTS cash_spent integer`,
 
   // Transport reimbursement tab: the form id, and the pulled claims.
   `ALTER TABLE survey_configs ADD COLUMN IF NOT EXISTS transport_form_id text`,

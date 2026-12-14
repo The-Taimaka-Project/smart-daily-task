@@ -13,6 +13,9 @@ export async function listAttendance(surveyConfigId: string) {
       teamLeader: attendanceRecords.teamLeader,
       measurer: attendanceRecords.measurer,
       assistant: attendanceRecords.assistant,
+      cashStart: attendanceRecords.cashStart,
+      cashEnd: attendanceRecords.cashEnd,
+      cashSpent: attendanceRecords.cashSpent,
       submittedAt: attendanceRecords.submittedAt,
     })
     .from(attendanceRecords)

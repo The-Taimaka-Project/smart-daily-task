@@ -11,6 +11,9 @@ const ATTENDANCE_PATHS = {
   teamLeader: "team_grp.tl",
   measurer: "team_grp.measurer",
   assistant: "team_grp.assistant",
+  cashStart: "cash_grp.cash_start",
+  cashEnd: "cash_grp.cash_end",
+  cashSpent: "cash_spent",
   submittedAt: "SubmissionDate",
 } as const;
 
@@ -21,6 +24,9 @@ export type AttendanceRecord = {
   teamLeader: string | null;
   measurer: string | null;
   assistant: string | null;
+  cashStart: number | null;
+  cashEnd: number | null;
+  cashSpent: number | null;
   submittedAt: Date | null;
 };
 
@@ -43,6 +49,12 @@ export function extractAttendance(raw: Record<string, unknown>, people: Map<stri
     const value = toStringLike(deepGet(raw, path))?.trim();
     return value ? (people.get(value) ?? value) : null;
   };
+  const amount = (path: string) => {
+    const n = toNumberLike(deepGet(raw, path));
+    return n !== null ? Math.round(n) : null;
+  };
+  const cashStart = amount(ATTENDANCE_PATHS.cashStart);
+  const cashEnd = amount(ATTENDANCE_PATHS.cashEnd);
   const teamNumber = toNumberLike(deepGet(raw, ATTENDANCE_PATHS.teamNumber));
   const submitted = toStringLike(deepGet(raw, ATTENDANCE_PATHS.submittedAt));
   const submittedAt = submitted ? new Date(submitted) : null;
@@ -53,6 +65,11 @@ export function extractAttendance(raw: Record<string, unknown>, people: Map<stri
     teamLeader: person(ATTENDANCE_PATHS.teamLeader),
     measurer: person(ATTENDANCE_PATHS.measurer),
     assistant: person(ATTENDANCE_PATHS.assistant),
+    cashStart,
+    cashEnd,
+    // The form's own calculation, or start - end if it's missing.
+    cashSpent:
+      amount(ATTENDANCE_PATHS.cashSpent) ?? (cashStart !== null && cashEnd !== null ? cashStart - cashEnd : null),
     submittedAt: submittedAt && !Number.isNaN(submittedAt.getTime()) ? submittedAt : null,
   };
 }

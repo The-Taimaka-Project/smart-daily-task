@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSurveyConfig } from "@/server/actions/survey-configs";
 import { listAttendance } from "@/server/actions/attendance";
+import { odkEditHref } from "@/server/odk/client";
 import { NavTabs } from "../nav-tabs";
 import { DateSelect } from "../date-select";
 
@@ -64,13 +65,17 @@ export default async function AttendancePage({
                   <th className="px-2 py-1">Team leader</th>
                   <th className="px-2 py-1">Measurer</th>
                   <th className="px-2 py-1">Assistant</th>
+                  <th className="px-2 py-1 text-right">Cash start</th>
+                  <th className="px-2 py-1 text-right">Cash end</th>
+                  <th className="px-2 py-1 text-right">Cash spent</th>
+                  <th className="px-2 py-1">ODK</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r, i) => {
+                {rows.map((r) => {
                   const duplicate = (perTeam.get(r.teamNumber) ?? 0) > 1;
                   return (
-                    <tr key={i} className="border-b border-neutral-100 dark:border-neutral-900">
+                    <tr key={r.odkId} className="border-b border-neutral-100 dark:border-neutral-900">
                       <td
                         className={`px-2 py-1 ${duplicate ? "font-bold text-red-600" : ""}`}
                         title={duplicate ? "More than one attendance form for this team on this date" : undefined}
@@ -80,6 +85,19 @@ export default async function AttendancePage({
                       <td className="px-2 py-1">{r.teamLeader ?? ""}</td>
                       <td className="px-2 py-1">{r.measurer ?? ""}</td>
                       <td className="px-2 py-1">{r.assistant ?? ""}</td>
+                      <td className="px-2 py-1 text-right tabular-nums">{r.cashStart?.toLocaleString() ?? ""}</td>
+                      <td className="px-2 py-1 text-right tabular-nums">{r.cashEnd?.toLocaleString() ?? ""}</td>
+                      <td className="px-2 py-1 text-right tabular-nums">{r.cashSpent?.toLocaleString() ?? ""}</td>
+                      <td className="px-2 py-1 whitespace-nowrap">
+                        <a
+                          href={odkEditHref(id, config.attendanceFormId!, r.odkId)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-blue-600 underline dark:text-blue-400"
+                        >
+                          Open in ODK
+                        </a>
+                      </td>
                     </tr>
                   );
                 })}
