@@ -106,14 +106,15 @@ export function digitPercentages(counts: number[]): number[] {
 }
 
 /**
- * SMART/ENA digit preference score: root-mean-square deviation from a
- * uniform 10% per digit: DPS = round(sqrt(sum((pct_i - 10)^2))).
+ * SMART/WHO MONICA digit preference score, 0 (all digits equally common) to
+ * 100 (one digit only): DPS = round(100 * sqrt(chi2 / (n * 9))), which in
+ * percentages is sqrt(sum((pct_i - 10)^2) / 0.9).
  * Cutoffs: 0-7 excellent, 8-12 good, 13-20 acceptable, >20 problematic.
  */
 export function digitPreferenceScore(values: number[]): number {
   const pcts = digitPercentages(digitCounts(values));
   const sumSq = pcts.reduce((s, p) => s + (p - 10) ** 2, 0);
-  return Math.round(Math.sqrt(sumSq));
+  return Math.round(Math.sqrt(sumSq / 0.9));
 }
 
 /* ---------- Histograms ---------- */
